@@ -1,84 +1,24 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Minecraft.1.0</title>
-<style>
-*{box-sizing:border-box;user-select:none}body{margin:0;overflow:hidden;background:#87ceeb;font-family:monospace}canvas{display:block}#cross{position:fixed;left:50%;top:50%;width:16px;height:16px;transform:translate(-50%,-50%);z-index:5;pointer-events:none}#cross:before,#cross:after{content:'';position:absolute;background:#fff}#cross:before{left:0;top:7px;width:16px;height:2px}#cross:after{left:7px;top:0;width:2px;height:16px}#top{position:fixed;left:9px;top:9px;z-index:5;color:white;background:#0009;padding:9px;line-height:1.5;font-size:13px;pointer-events:none}#hotbar{position:fixed;bottom:12px;left:50%;transform:translateX(-50%);display:flex;gap:4px;padding:4px;background:#333d;border:2px solid #777;z-index:5}.slot{width:42px;height:42px;background:#888;border:2px solid;border-color:#444 #fff #fff #444;display:flex;align-items:center;justify-content:center;position:relative}.slot.active{outline:3px solid white}.slot canvas{width:32px;height:32px;image-rendering:pixelated}.count{position:absolute;right:2px;bottom:1px;color:white;text-shadow:1px 1px #000}#underwater{display:none;position:fixed;inset:0;z-index:4;pointer-events:none;background:radial-gradient(circle,#238fe433,#07519566)}#status{position:fixed;right:10px;top:10px;z-index:5;color:white;background:#0008;padding:6px}
-</style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="refresh" content="0; url=https://eaglercraft.com/play">
+  <title>Eaglercraft Bedrock</title>
+  <style>
+    html, body { width: 100%; height: 100%; margin: 0; background: #111; color: white; font-family: monospace; }
+    main { min-height: 100%; display: grid; place-items: center; text-align: center; }
+    a { color: #7fd6ff; font-size: 20px; }
+  </style>
 </head>
-<body><div id="underwater"></div><div id="cross"></div><div id="top"><b>Minecraft.1.0</b><br>Click to play | WASD move | Space jump/swim | 1–9 select<br>Hold left-click mine | Right-click place</div><div id="status">Creating landscape…</div><div id="hotbar"></div>
-<script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js","addons/":"https://unpkg.com/three@0.160.0/examples/jsm/"}}</script>
-<script type="module">
-import * as THREE from 'three';
-import {PointerLockControls} from 'addons/controls/PointerLockControls.js';
-
-// Crisp pixel textures, with separate grass top/side and dirt bottom faces.
-function makeTexture(draw){const c=document.createElement('canvas');c.width=c.height=16;draw(c.getContext('2d'));const map=new THREE.CanvasTexture(c);map.magFilter=map.minFilter=THREE.NearestFilter;map.wrapS=map.wrapT=THREE.RepeatWrapping;return{canvas:c,map}}
-function speckle(g,a,b,accent,chance=.15){for(let y=0;y<16;y++)for(let x=0;x<16;x++){g.fillStyle=Math.random()<chance?accent:(Math.random()<.5?a:b);g.fillRect(x,y,1,1)}}
-const tex={};
-tex.dirt=makeTexture(g=>speckle(g,'#87552e','#704726','#51371f',.13));
-tex.grassTop=makeTexture(g=>{speckle(g,'#609247','#4e7e39','#7aaa5c',.16);for(let i=0;i<12;i++){g.fillStyle='#3f7132';g.fillRect(Math.random()*16|0,Math.random()*16|0,1,1)}});
-tex.grassSide=makeTexture(g=>{for(let y=0;y<16;y++)for(let x=0;x<16;x++){g.fillStyle=y<4?(Math.random()<.5?'#609247':'#4e7e39'):(Math.random()<.16?'#51371f':(Math.random()<.5?'#87552e':'#704726'));g.fillRect(x,y,1,1)}for(let x=0;x<16;x++)if(Math.random()<.7){const end=4+(Math.random()*4|0);for(let y=4;y<end;y++){g.fillStyle=Math.random()<.5?'#609247':'#4e7e39';g.fillRect(x,y,1,1)}}});
-tex.stone=makeTexture(g=>speckle(g,'#858585','#707070','#a3a3a3',.17));
-tex.sand=makeTexture(g=>speckle(g,'#e5d7a4','#d6c48f','#c6b47e',.13));
-tex.wood=makeTexture(g=>{for(let y=0;y<16;y++)for(let x=0;x<16;x++){g.fillStyle=x%4===0?'#4d3218':'#795333';g.fillRect(x,y,1,1)}});
-tex.leaves=makeTexture(g=>speckle(g,'#39843b','#2c6e30','#5c9b49',.25));
-tex.planks=makeTexture(g=>{speckle(g,'#c29a5a','#b48a4d','#86633a',.08);g.fillStyle='#795b35';for(let y=3;y<16;y+=4)g.fillRect(0,y,16,1)});
-tex.cobble=makeTexture(g=>{speckle(g,'#858585','#696969','#aaa',.16);g.fillStyle='#555';for(let y=0;y<16;y+=5)g.fillRect(0,y,16,1)});
-tex.water=makeTexture(g=>{for(let y=0;y<16;y++)for(let x=0;x<16;x++){g.fillStyle=(x+y)%9===0?'#8bc9ed':(Math.random()<.55?'#347dbb':'#438cc4');g.fillRect(x,y,1,1)}g.fillStyle='#a5d9f5';g.fillRect(2,3,4,1);g.fillRect(10,11,4,1)});
-tex.lava=makeTexture(g=>{for(let y=0;y<16;y++)for(let x=0;x<16;x++){g.fillStyle=Math.random()<.15?'#fff16a':(Math.random()<.45?'#ff601a':'#d93611');g.fillRect(x,y,1,1)}g.fillStyle='#ffae1b';g.fillRect(2,3,5,2);g.fillRect(10,10,4,2)});
-function oreTexture(ore,light){return makeTexture(g=>{speckle(g,'#858585','#707070','#555',.08);for(const[x,y]of[[2,2],[9,3],[5,7],[11,10],[3,12]]){g.fillStyle=ore;g.fillRect(x,y,3,3);g.fillStyle=light;g.fillRect(x+1,y,1,2)}})}
-tex.coalOre=oreTexture('#222','#555');tex.ironOre=oreTexture('#a87558','#ead2bd');tex.goldOre=oreTexture('#d39a12','#fff079');tex.diamondOre=oreTexture('#168b9b','#a1fff1');tex.redOre=oreTexture('#a51212','#ff5555');tex.emeraldOre=oreTexture('#08783c','#55f291');
-tex.flower=makeTexture(g=>{g.clearRect(0,0,16,16);g.fillStyle='#278b36';g.fillRect(7,6,2,10);g.fillStyle='#fff';g.fillRect(5,2,6,5);g.fillStyle='#ffdd30';g.fillRect(7,3,2,2)});
-const mats={};for(const[n,t]of Object.entries(tex))mats[n]=new THREE.MeshLambertMaterial({map:t.map,transparent:n==='flower',alphaTest:n==='flower'?.25:0});
-mats.grass=[mats.grassSide,mats.grassSide,mats.grassTop,mats.dirt,mats.grassSide,mats.grassSide];
-mats.water=new THREE.MeshPhongMaterial({map:tex.water.map,color:0x9acde8,specular:0x9bdcff,shininess:85,transparent:true,opacity:.57,depthWrite:false,side:THREE.DoubleSide});
-mats.lava=new THREE.MeshLambertMaterial({map:tex.lava.map,emissive:0xff4300,emissiveIntensity:1.1});
-const itemTypes=['grass','dirt','stone','sand','wood','leaves','water','lava','planks'];
-const scene=new THREE.Scene(),skyDay=new THREE.Color('#91cafa'),skyNight=new THREE.Color('#10192d');scene.background=skyDay.clone();scene.fog=new THREE.Fog(skyDay,55,180);
-const camera=new THREE.PerspectiveCamera(75,innerWidth/innerHeight,.1,220),renderer=new THREE.WebGLRenderer({antialias:false});renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.15));renderer.setSize(innerWidth,innerHeight);document.body.appendChild(renderer.domElement);
-scene.add(new THREE.AmbientLight(0xffffff,.72));const sun=new THREE.DirectionalLight(0xffffff,.85);sun.position.set(45,130,35);scene.add(sun);const controls=new PointerLockControls(camera,document.body);
-const world=new Map(),meshes=new Map(),chunks=new Set(),plants=[],lavaLights=new Map(),blockGeo=new THREE.BoxGeometry(1,1,1);const CHUNK=16,SEA=24;
-const key=(x,y,z)=>`${x},${y},${z}`,get=(x,y,z)=>world.get(key(x,y,z));
-// Interpolated value noise creates broad grassy plains, forest, desert and mountain areas.
-function hash(x,z){const n=Math.sin(x*127.1+z*311.7+43.17)*43758.5453;return n-Math.floor(n)}function fade(v){return v*v*(3-2*v)}function noise(x,z,scale){x/=scale;z/=scale;const ix=Math.floor(x),iz=Math.floor(z),fx=fade(x-ix),fz=fade(z-iz);const a=THREE.MathUtils.lerp(hash(ix,iz),hash(ix+1,iz),fx),b=THREE.MathUtils.lerp(hash(ix,iz+1),hash(ix+1,iz+1),fx);return THREE.MathUtils.lerp(a,b,fz)}
-function biome(x,z){const n=noise(x+500,z-300,190);if(n<.22)return'desert';if(n>.78)return'mountain';if(noise(x-100,z+700,95)>.57)return'forest';return'plains'}
-function riverDistance(x,z){return Math.abs(z-(Math.sin(x*.018)*17+Math.sin(x*.006)*31+8))}
-function terrainInfo(x,z){const b=biome(x,z),broad=(noise(x,z,75)-.5)*18,detail=(noise(x+870,z-420,24)-.5)*6,mountain=b==='mountain'?Math.pow(noise(x-220,z+130,78),1.5)*65:0;let h=43+broad+detail+mountain;if(b==='desert')h=39+broad*.45+detail*.5;const d=riverDistance(x,z);if(d<10){const channelHeight=SEA-4+Math.max(0,d-3)*2.1;h=Math.min(h,channelHeight)}return{top:Math.max(15,Math.min(126,Math.floor(h))),biome:b,river:d}}
-const opaque=t=>!!t&&t!=='water'&&t!=='lava'&&t!=='flower'&&t!=='leaves';
-// Water gets only exposed faces: no stacked transparent cube faces, which caused the dark wall/solid-water look.
-function waterGeometry(x,y,z){const positions=[],normals=[],uvs=[],faces=[
- {n:[1,0,0],v:[[.5,-.5,-.5],[.5,.5,-.5],[.5,.5,.5],[.5,-.5,.5]],d:[1,0,0]},
- {n:[-1,0,0],v:[[-.5,-.5,.5],[-.5,.5,.5],[-.5,.5,-.5],[-.5,-.5,-.5]],d:[-1,0,0]},
- {n:[0,1,0],v:[[-.5,.5,-.5],[-.5,.5,.5],[.5,.5,.5],[.5,.5,-.5]],d:[0,1,0]},
- {n:[0,-1,0],v:[[-.5,-.5,.5],[-.5,-.5,-.5],[.5,-.5,-.5],[.5,-.5,.5]],d:[0,-1,0]},
- {n:[0,0,1],v:[[.5,-.5,.5],[.5,.5,.5],[-.5,.5,.5],[-.5,-.5,.5]],d:[0,0,1]},
- {n:[0,0,-1],v:[[-.5,-.5,-.5],[-.5,.5,-.5],[.5,.5,-.5],[.5,-.5,-.5]],d:[0,0,-1]}];
- for(const f of faces){const neighbor=get(x+f.d[0],y+f.d[1],z+f.d[2]);if(neighbor==='water'||opaque(neighbor))continue;for(const i of [0,1,2,0,2,3]){const v=f.v[i];positions.push(v[0],v[1],v[2]);normals.push(...f.n);uvs.push(i===1||i===2?1:0,i>=2&&i<=4?1:0)}}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(normals,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));g.translate(x,y,z);return g}
-function refresh(x,y,z){const id=key(x,y,z),type=get(x,y,z),old=meshes.get(id);const faces=[[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]];const visible=faces.some(([a,b,c])=>!(type==='water'?get(x+a,y+b,z+c)==='water'||opaque(get(x+a,y+b,z+c)):opaque(get(x+a,y+b,z+c))));if(!type||!visible){if(old){scene.remove(old);old.geometry.dispose();meshes.delete(id)}if(lavaLights.has(id)){scene.remove(lavaLights.get(id));lavaLights.delete(id)}return}if(old){if(old.userData.type===type)return;scene.remove(old);old.geometry.dispose()}const mesh=new THREE.Mesh(type==='water'?waterGeometry(x,y,z):blockGeo,mats[type]||mats.dirt);if(type!=='water')mesh.position.set(x,y,z);mesh.userData={x,y,z,type};scene.add(mesh);meshes.set(id,mesh);if(type==='lava'&&!lavaLights.has(id)){const light=new THREE.PointLight(0xff5d18,.9,7);light.position.set(x,y+.2,z);scene.add(light);lavaLights.set(id,light)}}
-function setBlock(x,y,z,type,update=true){if(y<0||y>145)return;type?world.set(key(x,y,z),type):world.delete(key(x,y,z));if(update)for(const[a,b,c]of[[0,0,0],[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]])refresh(x+a,y+b,z+c)}
-function addPlant(x,y,z,flower=false){const mat=flower?mats.flower:new THREE.MeshLambertMaterial({color:0x518f35,side:THREE.DoubleSide});const group=new THREE.Group();for(let i=0;i<2;i++){const blade=new THREE.Mesh(new THREE.PlaneGeometry(flower?.32:.17,flower?.55:.38),mat);blade.position.y=.12;blade.rotation.y=i*Math.PI/2;group.add(blade)}group.position.set(x,y+.5,z);scene.add(group);plants.push(group)}
-function addTree(x,y,z,type){const height=type==='spruce'?8+Math.floor(hash(x,z)*4):type==='darkoak'?6:4+Math.floor(hash(z,x)*3);for(let j=1;j<=height;j++)setBlock(x,y+j,z,'wood',false);if(type==='spruce'){for(let layer=0;layer<height-1;layer++){const radius=Math.max(1,Math.floor((height-layer)/3));for(let dx=-radius;dx<=radius;dx++)for(let dz=-radius;dz<=radius;dz++)if(Math.abs(dx)+Math.abs(dz)<=radius+1&&!get(x+dx,y+height-layer,z+dz))setBlock(x+dx,y+height-layer,z+dz,'leaves',false)}}else{const radius=type==='darkoak'?3:2;for(let dx=-radius;dx<=radius;dx++)for(let dz=-radius;dz<=radius;dz++)for(let dy=height-2;dy<=height+1;dy++)if(Math.abs(dx)+Math.abs(dz)+Math.abs(dy-height)<=(type==='darkoak'?5:4)&&!get(x+dx,y+dy,z+dz))setBlock(x+dx,y+dy,z+dz,'leaves',false)}}
-function generateChunk(cx,cz){const ck=`${cx},${cz}`;if(chunks.has(ck))return;chunks.add(ck);const x0=cx*CHUNK,z0=cz*CHUNK;for(let x=x0;x<x0+CHUNK;x++)for(let z=z0;z<z0+CHUNK;z++){const info=terrainInfo(x,z),top=info.top,b=info.biome;for(let y=0;y<=top;y++){let type;if(y===0)type='stone';else if(y===top)type=(b==='desert'||top<SEA+1||info.river<4)?'sand':'grass';else if(y>top-4)type=(b==='desert'||top<SEA+1||info.river<4)?'sand':'dirt';else type='stone';if(y<top-4){const ore=noise(x+y*7,z-y*3,11);if(y<30&&ore>.91)type='diamondOre';else if(y<55&&ore>.83)type='goldOre';else if(ore>.75)type='ironOre';else if(ore<.18)type='coalOre';if(y<top-5&&noise(x+y,z-y,15)>.79)continue}setBlock(x,y,z,type,false)}
-// River beds are carved below one constant waterline; this prevents the raised blue wall seen in the screenshot.
-if(info.river<10){for(let y=top+1;y<=SEA;y++)setBlock(x,y,z,'water',false)}
-if(top>SEA+4&&info.river>12){const chance=hash(x*2,z*2);if(b==='forest'&&chance>.87)addTree(x,top,z,chance>.975?'darkoak':chance>.94?'spruce':'oak');else if(b==='plains'&&chance>.965)addPlant(x,top,z,true);else if(b==='plains'&&chance>.91)addPlant(x,top,z,false)}
-// A small exposed lava seam in the stony foothills.
-if(b==='mountain'&&hash(x+83,z-19)>.997){const ly=Math.max(3,top-5);setBlock(x,ly,z,'lava',false)}}
-for(let x=x0-1;x<=x0+CHUNK;x++)for(let z=z0-1;z<=z0+CHUNK;z++)for(let y=0;y<=145;y++)if(get(x,y,z))refresh(x,y,z)}
-// Seed the nearest chunks first, then load surrounding chunks as the player walks.
-for(let cx=-1;cx<=1;cx++)for(let cz=-1;cz<=1;cz++)generateChunk(cx,cz);
-const start=terrainInfo(8,8);camera.position.set(8,start.top+2.25,8);let highestY=camera.position.y;
-// Flat, layered block clouds matching the landscape reference images.
-const clouds=new THREE.Group(),cloudMaterial=new THREE.MeshLambertMaterial({color:0xffffff});scene.add(clouds);for(let i=0;i<28;i++){const group=new THREE.Group(),width=5+Math.random()*7;group.add(new THREE.Mesh(new THREE.BoxGeometry(width,1,3.5),cloudMaterial));for(let j=0;j<3;j++){const puff=new THREE.Mesh(new THREE.BoxGeometry(3,1,3),cloudMaterial);puff.position.set((j-1)*2,.65,(j%2)*.4);group.add(puff)}group.position.set((Math.random()-.5)*180,105+Math.random()*24,(Math.random()-.5)*180);clouds.add(group)}
-const inventory=['grass','dirt','stone','sand','wood','leaves','water','lava','planks'];let selected=0;const hotbar=document.getElementById('hotbar');function textureFor(type){return tex[type]?.canvas||tex.stone.canvas}function renderHotbar(){hotbar.innerHTML='';for(let i=0;i<9;i++){const slot=document.createElement('div');slot.className='slot'+(i===selected?' active':'');const c=document.createElement('canvas');c.width=c.height=16;c.getContext('2d').drawImage(textureFor(inventory[i]),0,0);slot.append(c);hotbar.append(slot)}}renderHotbar();
-const keys={};window.addEventListener('keydown',e=>{keys[e.code]=true;if(e.key>='1'&&e.key<='9'){selected=Number(e.key)-1;renderHotbar()}});window.addEventListener('keyup',e=>keys[e.code]=false);document.body.addEventListener('click',()=>{if(!controls.isLocked)controls.lock()});
-const ray=new THREE.Raycaster();ray.far=5.5;let mining=false,mineTarget='',mineProgress=0;window.addEventListener('mousedown',e=>{if(!controls.isLocked)return;if(e.button===0)mining=true;if(e.button===2){ray.setFromCamera(new THREE.Vector2(0,0),camera);const hit=ray.intersectObjects([...meshes.values()])[0];if(hit){const b=hit.object.userData,n=hit.face.normal,x=b.x+Math.round(n.x),y=b.y+Math.round(n.y),z=b.z+Math.round(n.z);if(!get(x,y,z)){setBlock(x,y,z,inventory[selected]);}}}});window.addEventListener('mouseup',e=>{if(e.button===0){mining=false;mineTarget='';mineProgress=0}});window.addEventListener('contextmenu',e=>e.preventDefault());
-const radius=.3,eye=1.6,playerHeight=1.75,velocity=new THREE.Vector3();let onGround=false;function isSolid(x,y,z){const t=get(x,y,z);return !!t&&t!=='water'&&t!=='lava'&&t!=='leaves'}function collides(p){for(let x=Math.floor(p.x-radius);x<=Math.ceil(p.x+radius);x++)for(let y=Math.floor(p.y-eye);y<=Math.ceil(p.y-eye+playerHeight);y++)for(let z=Math.floor(p.z-radius);z<=Math.ceil(p.z+radius);z++)if(isSolid(x,y,z)&&p.x+radius>x-.5&&p.x-radius<x+.5&&p.y-eye+playerHeight>y-.5&&p.y-eye<y+.5&&p.z+radius>z-.5&&p.z-radius<z+.5)return true;return false}
-const clock=new THREE.Clock(),frameMs=1000/70;let lastFrame=0,cycleStart=performance.now();function animate(now=performance.now()){requestAnimationFrame(animate);if(now-lastFrame<frameMs)return;lastFrame=now;const dt=Math.min(clock.getDelta(),.05);const pcx=Math.floor(camera.position.x/CHUNK),pcz=Math.floor(camera.position.z/CHUNK);for(let dx=-1;dx<=1;dx++)for(let dz=-1;dz<=1;dz++)generateChunk(pcx+dx,pcz+dz);
-const phase=((now-cycleStart)/480000)%1,daylight=Math.max(0,Math.sin(phase*Math.PI*2-Math.PI/2));sun.position.set(Math.cos(phase*Math.PI*2)*120,Math.sin(phase*Math.PI*2-Math.PI/2)*150,40);sun.intensity=.08+daylight*.82;scene.background.copy(skyNight.clone().lerp(skyDay,daylight));scene.fog.color.copy(scene.background);clouds.position.x=(clouds.position.x+dt*.8)%180;tex.water.map.offset.x=(tex.water.map.offset.x+dt*.018)%1;tex.water.map.offset.y=(tex.water.map.offset.y+dt*.012)%1;tex.lava.map.offset.y=(tex.lava.map.offset.y+dt*.09)%1;
-if(controls.isLocked){const forward=new THREE.Vector3();camera.getWorldDirection(forward);forward.y=0;forward.normalize();const right=new THREE.Vector3().crossVectors(forward,new THREE.Vector3(0,1,0)).normalize(),move=new THREE.Vector3();if(keys.KeyW)move.add(forward);if(keys.KeyS)move.sub(forward);if(keys.KeyA)move.sub(right);if(keys.KeyD)move.add(right);if(move.lengthSq())move.normalize();const px=Math.round(camera.position.x),py=Math.round(camera.position.y-eye+.15),pz=Math.round(camera.position.z),inWater=get(px,py,pz)==='water'||get(px,Math.round(camera.position.y-.75),pz)==='water';let nx=camera.position.clone();nx.x+=move.x*(inWater?3.3:5.1)*dt;if(!collides(nx))camera.position.x=nx.x;let nz=camera.position.clone();nz.z+=move.z*(inWater?3.3:5.1)*dt;if(!collides(nz))camera.position.z=nz.z;if(inWater){velocity.y=keys.Space?4:Math.max(-2,velocity.y-8*dt)}else{velocity.y-=22*dt;if(keys.Space&&onGround){velocity.y=8;onGround=false}}const ny=camera.position.clone();ny.y+=velocity.y*dt;if(collides(ny)){if(velocity.y<0)onGround=true;velocity.y=0}else{camera.position.y=ny.y;onGround=false}highestY=Math.max(highestY,camera.position.y);const head=get(Math.round(camera.position.x),Math.round(camera.position.y),Math.round(camera.position.z));document.getElementById('underwater').style.display=head==='water'?'block':'none';document.getElementById('status').textContent=`${biome(px,pz).toUpperCase()} | X ${px} Y ${Math.floor(camera.position.y-eye)} Z ${pz} | Waterline ${SEA}`;
-if(mining){ray.setFromCamera(new THREE.Vector2(0,0),camera);const hit=ray.intersectObjects([...meshes.values()])[0];if(hit){const b=hit.object.userData,id=key(b.x,b.y,b.z);if(id!==mineTarget){mineTarget=id;mineProgress=0}mineProgress+=dt/(b.type==='stone'?1.5:.65);if(mineProgress>=1){setBlock(b.x,b.y,b.z,null);mineTarget='';mineProgress=0;const drop=b.type==='stone'?'cobble':b.type;const slot=inventory.indexOf(drop);if(slot>=0){}renderHotbar()}}else{mineTarget='';mineProgress=0}}}
-renderer.render(scene,camera)}requestAnimationFrame(animate);
-window.addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.15));renderer.setSize(innerWidth,innerHeight)});
-</script></body></html>
+<body>
+  <main>
+    <div>
+      <h1>Eaglercraft Bedrock</h1>
+      <p>Opening the game…</p>
+      <p><a href="https://eaglercraft.com/play">Click here if it does not open</a></p>
+    </div>
+  </main>
+  <script>window.location.replace("https://eaglercraft.com/play");</script>
+</body>
+</html>
